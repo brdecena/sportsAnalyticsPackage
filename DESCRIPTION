@@ -1,0 +1,23 @@
+Package: sportsAnalyticsPackage
+Title: NBA Player Archetypes and Player Similarity Tools
+Version: 0.0.0.9000
+Authors@R: 
+    person("Brenden", "Decena", , "your.email@example.com", role = c("aut", "cre"))
+Description: Tools for describing NBA players by their statistical profiles
+    instead of by traditional positions. The package converts player
+    statistics into percentile ranks, finds statistically similar players,
+    and (in development) groups players into archetypes. It is intended for
+    analysts working with per-game and advanced statistics from sources such
+    as Basketball Reference. It was started as a final project for MSDS 457
+    at Northwestern University.
+License: MIT + file LICENSE
+URL: https://github.com/brdecena/sportsAnalyticsPackage
+BugReports: https://github.com/brdecena/sportsAnalyticsPackage/issues
+Depends: R (>= 4.0.0)
+Imports: stats
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Encoding: UTF-8
+Language: en-US
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
