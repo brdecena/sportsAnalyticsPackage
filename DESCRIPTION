@@ -2,7 +2,7 @@ Package: sportsAnalyticsPackage
 Title: NBA Player Archetypes and Player Similarity Tools
 Version: 0.0.0.9000
 Authors@R: 
-    person("Brenden", "Decena", , "your.email@example.com", role = c("aut", "cre"))
+    person("Brenden", "Decena", , "decena0013@gmail.com", role = c("aut", "cre"))
 Description: Tools for describing NBA players by their statistical profiles
     instead of by traditional positions. The package converts player
     statistics into percentile ranks, finds statistically similar players,
