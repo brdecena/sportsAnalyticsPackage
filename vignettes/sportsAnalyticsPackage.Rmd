@@ -1,0 +1,160 @@
+---
+title: "Finding NBA player archetypes with sportsAnalyticsPackage"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Finding NBA player archetypes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+## Overview
+
+Traditional positions (guard, forward, center) say little about how a player
+actually contributes. `sportsAnalyticsPackage` describes NBA players by their
+statistical profiles instead. This vignette walks through the package's three
+functions on the bundled `nba_players` dataset:
+
+- `player_percentiles()` puts a statistic on a common 0 to 100 scale.
+- `find_similar_players()` finds the players whose profiles are closest to a
+  chosen player.
+- `player_archetype()` groups players into statistical archetypes with k-means
+  clustering.
+
+```{r load}
+library(sportsAnalyticsPackage)
+```
+
+## The data
+
+`nba_players` has one row per player for the 2024-25 regular season, with
+per-game statistics and shooting percentages (see `?nba_players`). It was built
+from ESPN box scores distributed by the hoopR data repository, and it includes
+only players with at least 20 games and 10 minutes per game.
+
+```{r data}
+dim(nba_players)
+head(nba_players[, c("Player", "Team", "Pos", "G", "MPG", "PPG", "RPG", "APG")])
+```
+
+## Percentile ranks
+
+`player_percentiles()` converts one statistic into percentile ranks among the
+players in the data. A value of 100 means the highest in the data.
+
+```{r percentiles}
+nba_players$PPG_pct <- player_percentiles(nba_players, "PPG")
+head(nba_players[order(-nba_players$PPG), c("Player", "PPG", "PPG_pct")], 5)
+```
+
+Percentiles describe standing among these players only, and a higher percentile
+always means a higher value, even for statistics such as turnovers where lower is
+better.
+
+## Similar players
+
+`find_similar_players()` standardizes the statistics you choose and ranks the
+other players by distance from the chosen player. Smaller distance means a more
+similar profile.
+
+```{r similar}
+star <- nba_players$Player[1]   # the league's top scorer in this data
+find_similar_players(nba_players, star,
+                     metrics = c("PPG", "RPG", "APG", "TS_pct"), n = 5)
+```
+
+The result depends on which statistics you choose, so pick ones that describe
+the skills you want to compare.
+
+## Archetypes
+
+`player_archetype()` groups players with k-means clustering on standardized
+statistics. Two choices matter: which statistics describe a player, and how many
+groups to use.
+
+```{r metrics}
+metrics <- c("PPG", "RPG", "APG", "SPG", "BPG", "FG3A", "TS_pct")
+```
+
+### Choosing the number of archetypes
+
+K-means always returns exactly the number of groups you ask for, so the number
+needs a check. Two common measures are the total within-cluster distance (lower
+is tighter, but it always falls as groups are added) and the average silhouette
+(higher means players fit their own group better than the next nearest one).
+
+```{r choose-k, eval = requireNamespace("cluster", quietly = TRUE)}
+usable <- nba_players[complete.cases(nba_players[, metrics]), metrics]
+z <- scale(as.matrix(usable))
+d <- dist(z)
+set.seed(1)
+res <- t(sapply(2:10, function(k) {
+  fit <- kmeans(z, k, nstart = 25)
+  c(k = k,
+    tot_withinss = fit$tot.withinss,
+    silhouette = mean(cluster::silhouette(fit$cluster, d)[, 3]))
+}))
+round(res, 2)
+```
+
+The within-cluster distance has no sharp elbow, and the silhouette is highest at
+two or three groups and then roughly flat from five groups upward. All values are
+low, which indicates that players form a continuum of roles and not cleanly
+separate types. The number of archetypes is therefore a judgment call. This
+vignette uses six, because the silhouette is nearly as good as for larger
+numbers and each of the six groups has a distinct, describable role. Three groups
+(bigs, perimeter scorers, and role players) is a coarser view that the data also
+support.
+
+### Fitting six archetypes
+
+```{r archetypes}
+arch <- player_archetype(nba_players, metrics, k = 6, seed = 1)
+head(arch)
+```
+
+The `"profile"` attribute shows the size of each archetype and the average of
+each statistic in its original units. Read it to decide what to call each group.
+
+```{r profile}
+attr(arch, "profile")
+```
+
+### Naming and checking the archetypes
+
+Cluster numbers are arbitrary. The names below were chosen by reading the
+profile above for `seed = 1` and this dataset; if you change the data, the seed,
+or the statistics, the numbering can change, so re-read the profile before
+reusing labels.
+
+```{r labels}
+arch <- player_archetype(
+  nba_players, metrics, k = 6, seed = 1,
+  labels = c("Two-way guards and wings", "Rim-running bigs", "Bench role players",
+             "Spacing wings and secondary scorers", "Primary scorers and creators",
+             "Frontcourt stars")
+)
+attr(arch, "profile")
+```
+
+A basic check is whether well-known players land where basketball sense says
+they should. Here are the highest-scoring players in each archetype:
+
+```{r check}
+joined <- merge(arch, nba_players[, c("Player", "PPG")], by = "Player")
+by_arch <- split(joined, joined$archetype)
+lapply(by_arch, function(x) head(x$Player[order(-x$PPG)], 5))
+```
+
+## Limitations
+
+- `nba_players` covers one season and has no advanced metrics such as BPM or Win
+  Shares.
+- Archetypes come from k-means, which can give different groups for different
+  random starts (use `seed`), assumes roughly round, similar-sized groups, and is
+  not validated against scouting labels.
+- Percentiles, distances, and clusters are relative to the players in the data
+  you supply.

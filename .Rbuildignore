@@ -2,3 +2,6 @@
 ^\.Rproj\.user$
 ^exploration\.R$
 ^LICENSE\.md$
+^data-raw$
+^doc$
+^Meta$

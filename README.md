@@ -1,7 +1,7 @@
 # sportsAnalyticsPackage
 
-> **Status:** early development (version 0.0.0.9000). Two functions are
-> available now; archetype classification is planned.
+> **Status:** early development (version 0.0.0.9000). Three functions are
+> available now.
 
 `sportsAnalyticsPackage` helps analysts describe NBA players by their
 statistical profiles instead of by traditional positions. It is a final
@@ -27,31 +27,34 @@ Functions expect a data frame with one row per player, a player-name column
 
 ## Basic usage
 
+The package includes `nba_players`, per-game statistics for the 2024-25 NBA
+regular season (see `?nba_players`).
+
 ```r
 library(sportsAnalyticsPackage)
 
-nba <- data.frame(
-  Player = c("Nikola Jokic", "Luka Doncic", "Jayson Tatum", "LeBron James",
-             "Stephen Curry", "Victor Wembanyama", "Anthony Edwards",
-             "Giannis Antetokounmpo"),
-  PPG = c(29.6, 33.9, 27.1, 25.7, 26.4, 24.3, 25.9, 30.4),
-  AST = c(10.2, 9.8, 4.9, 8.3, 6.1, 3.7, 5.1, 6.5)
-)
+head(nba_players)
 
 # Percentile rank of each player's points per game
-player_percentiles(nba, "PPG")
-#> [1]  75.0 100.0  62.5  25.0  50.0  12.5  37.5  87.5
+nba_players$PPG_pct <- player_percentiles(nba_players, "PPG")
 
-# The two players most similar to LeBron James on points and assists
-find_similar_players(nba, "LeBron James", c("PPG", "AST"), n = 2)
-#>          Player distance
-#> 1 Stephen Curry    0.952
-#> 2 Anthony Edwards  1.349
+# The five players most similar to the league's top scorer
+star <- nba_players$Player[1]
+find_similar_players(nba_players, star, c("PPG", "RPG", "APG", "TS_pct"), n = 5)
+
+# Group players into six statistical archetypes
+arch <- player_archetype(
+  nba_players,
+  metrics = c("PPG", "RPG", "APG", "SPG", "BPG", "FG3A", "TS_pct"),
+  k = 6, seed = 1
+)
+head(arch)
+attr(arch, "profile")   # average stats and size of each archetype
 ```
 
-The values above are illustrative placeholders, not a sourced dataset.
-Percentiles and similarity are calculated only among the players in the data
-you supply.
+Percentiles, similarity and archetypes are calculated only among the players in
+the data you supply. Archetype numbers are arbitrary labels: read the
+`"profile"` attribute and name each group yourself, or pass `labels`.
 
 ## Functions
 
@@ -60,7 +63,7 @@ you supply.
 | `player_percentiles()` | Percentile rank for a statistic | Available |
 | `find_similar_players()` | Players with the closest statistical profiles | Available |
 | `compare_players()` | Side-by-side comparison of players | Planned |
-| `player_archetype()` | Assign players to statistical archetypes | Planned |
+| `player_archetype()` | Assign players to statistical archetypes | Available |
 | `archetype_summary()` | Describe each archetype | Planned |
 
 ## Limitations
@@ -68,13 +71,17 @@ you supply.
 - Percentiles always treat a higher value as higher, even for statistics
   where lower is better, such as turnovers.
 - Similarity depends on which statistics you choose.
-- Data collection and archetype clustering are still in progress.
+- `nba_players` covers one season (2024-25) and has no advanced statistics
+  such as BPM or Win Shares.
+- Archetypes come from k-means clustering and are not validated against
+  scouting labels; the number of archetypes is your choice.
 
 ## Data sources
 
-Planned sources are Basketball Reference (<https://www.basketball-reference.com>)
-and the `nbastatR` package (<https://github.com/abresler/nbastatR>). Check each
-source's terms of use before redistributing data.
+`nba_players` is built from ESPN box scores distributed by the hoopR data
+repository (<https://hoopr.sportsdataverse.org/>). The build script is
+`data-raw/nba_players.R`. Check the source's terms of use before redistributing
+data.
 
 ## Contributing and citation
 
