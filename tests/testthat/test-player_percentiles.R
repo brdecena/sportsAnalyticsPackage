@@ -18,3 +18,12 @@ test_that("bad inputs give clear errors", {
   expect_error(player_percentiles(data.frame(x = "a"), "x"), "numeric")
   expect_error(player_percentiles(1:3, "x"), "data frame")
 })
+
+test_that("a single value ranks 100", {
+  expect_equal(player_percentiles(data.frame(x = 5), "x"), 100)
+})
+
+test_that("an all-missing column returns all missing", {
+  expect_equal(player_percentiles(data.frame(x = c(NA_real_, NA_real_)), "x"),
+               c(NA_real_, NA_real_))
+})

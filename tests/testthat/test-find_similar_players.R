@@ -19,3 +19,25 @@ test_that("bad inputs give clear errors", {
   expect_error(find_similar_players(d, "Z", c("PPG", "AST")), "exactly one")
   expect_error(find_similar_players(d, "A", c("PPG", "XYZ")), "not found")
 })
+
+test_that("n larger than the number of players returns all other players", {
+  expect_equal(nrow(find_similar_players(d, "A", c("PPG", "AST"), n = 10)), 3)
+})
+
+test_that("players with missing metrics are left out", {
+  d2 <- d
+  d2$PPG[2] <- NA
+  out <- find_similar_players(d2, "A", c("PPG", "AST"))
+  expect_false("B" %in% out$Player)
+})
+
+test_that("a chosen player with missing metrics gives an error", {
+  d2 <- d
+  d2$PPG[1] <- NA
+  expect_error(find_similar_players(d2, "A", c("PPG", "AST")), "missing values")
+})
+
+test_that("non-numeric metrics and a bad n give errors", {
+  expect_error(find_similar_players(d, "A", c("Player", "PPG")), "numeric")
+  expect_error(find_similar_players(d, "A", c("PPG", "AST"), n = 0), "at least 1")
+})
